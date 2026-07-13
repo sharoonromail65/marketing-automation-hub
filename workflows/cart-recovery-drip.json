@@ -1,0 +1,45 @@
+{
+  "name": "Cart Recovery Drip",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Shopify Cart Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "shopify-abandoned-cart",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "name": "Filter Minimum Cart",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "number": [{ "value1": "={{$json.cart_total_usd}}", "operation": "largerEqual", "value2": 10 }]
+        }
+      }
+    },
+    {
+      "name": "Log Recovery Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "http://localhost:5100/hooks/abandoned-cart",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "Send Recovery Email",
+      "type": "n8n-nodes-base.emailSend",
+      "parameters": {
+        "subject": "You left something in your cart",
+        "text": "Complete checkout today and save 10% with code RETURN10."
+      }
+    }
+  ],
+  "connections": {
+    "Shopify Cart Webhook": { "main": [[{ "node": "Filter Minimum Cart", "type": "main", "index": 0 }]] },
+    "Filter Minimum Cart": { "main": [[{ "node": "Log Recovery Event", "type": "main", "index": 0 }]] },
+    "Log Recovery Event": { "main": [[{ "node": "Send Recovery Email", "type": "main", "index": 0 }]] }
+  },
+  "description": "Triggers abandoned-cart recovery when WooCommerce or Shopify webhooks report a qualifying cart value."
+}

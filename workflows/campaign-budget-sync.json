@@ -1,0 +1,44 @@
+{
+  "name": "Campaign Budget Sync",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Campaign Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "campaign-launch",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "name": "Validate Budget",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "number": [{ "value1": "={{$json.budget_usd}}", "operation": "smallerEqual", "value2": 50000 }]
+        }
+      }
+    },
+    {
+      "name": "Sync to Ads Manager",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "http://localhost:5100/hooks/campaign-launch",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "Notify Account Team",
+      "type": "n8n-nodes-base.slack",
+      "parameters": {
+        "text": "Campaign {{$json.campaign_id}} scheduled for {{$json.client_name}}"
+      }
+    }
+  ],
+  "connections": {
+    "Campaign Webhook": { "main": [[{ "node": "Validate Budget", "type": "main", "index": 0 }]] },
+    "Validate Budget": { "main": [[{ "node": "Sync to Ads Manager", "type": "main", "index": 0 }]] },
+    "Sync to Ads Manager": { "main": [[{ "node": "Notify Account Team", "type": "main", "index": 0 }]] }
+  },
+  "description": "Receives campaign launch payloads, validates budget guardrails, and notifies the account team."
+}

@@ -1,0 +1,54 @@
+{
+  "name": "Lead Nurture Sequence",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Form Submission",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": {
+        "path": "lead-signup",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "email", "value": "={{$json.email}}" },
+            { "name": "source", "value": "={{$json.source}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Post to Hub Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "http://localhost:5100/hooks/lead-capture",
+        "method": "POST"
+      }
+    },
+    {
+      "name": "Wait 2 Days",
+      "type": "n8n-nodes-base.wait",
+      "parameters": { "unit": "days", "amount": 2 }
+    },
+    {
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.emailSend",
+      "parameters": {
+        "subject": "Welcome — here's your onboarding guide",
+        "text": "Thanks for subscribing. We'll share agency tips and case studies."
+      }
+    }
+  ],
+  "connections": {
+    "Form Submission": { "main": [[{ "node": "Normalize Lead", "type": "main", "index": 0 }]] },
+    "Normalize Lead": { "main": [[{ "node": "Post to Hub Webhook", "type": "main", "index": 0 }]] },
+    "Post to Hub Webhook": { "main": [[{ "node": "Wait 2 Days", "type": "main", "index": 0 }]] },
+    "Wait 2 Days": { "main": [[{ "node": "Send Welcome Email", "type": "main", "index": 0 }]] }
+  },
+  "description": "Captures inbound leads, logs them via webhook, and schedules a delayed nurture email."
+}
